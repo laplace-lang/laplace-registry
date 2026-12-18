@@ -6,3 +6,10 @@ license = "MIT"
 authors = ["Metodi Latinov"]
 description = "Gaussian Process"
 registered = { issue = 3, date = "2026-12-18" }
+
+[[version]]
+version = "1.0.3"
+tag = "1.0.3"
+commit = "2410a11db0787307331ca570b19e5483144bfc93"
+checksum = "sha256:13bc2e73dff00cde8e1bc4f214d27f3923843b05af333331b7d636a7c5e02116"
+yanked = false
