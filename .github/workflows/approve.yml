@@ -6,7 +6,9 @@
 # GitHub does not run workflows on a pull request opened with the default
 # GITHUB_TOKEN, so `check` would not run on the registration pull request.
 # Give the job a GitHub App token (or a fine-grained token) as the secret
-# REGISTRY_BOT_TOKEN; without it, the workflow falls back to GITHUB_TOKEN
+# REGISTRY_BOT_TOKEN, with read and write access to Contents, Issues and
+# Pull requests on this repository (the push, the comments and the pull
+# request each need one of them); without it, the workflow falls back to GITHUB_TOKEN
 # and a maintainer re-runs `check` by closing and reopening the pull request.
 #
 # The form's answers are user-controlled text: they reach the shell only
@@ -42,7 +44,7 @@ jobs:
       COMMENTER: ${{ github.event.comment.user.login }}
       AUTHOR: ${{ github.event.issue.user.login }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           token: ${{ secrets.REGISTRY_BOT_TOKEN || github.token }}
 
@@ -50,12 +52,13 @@ jobs:
         run: |
           if ! grep -v '^#' MAINTAINERS | grep -qixF -- "$COMMENTER"; then
             gh issue comment "$ISSUE" --body "Only a maintainer (MAINTAINERS) can approve a registration."
+            touch "$RUNNER_TEMP/commented"
             exit 1
           fi
 
       - name: Read the form
         id: form
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             // Issue forms render as "### <label>\n\n<answer>" sections.
@@ -112,6 +115,7 @@ jobs:
           done <<< "$CREDITS"
           if ! laplace "${args[@]}" 2> error.txt; then
             gh issue comment "$ISSUE" --body-file error.txt
+            touch "$RUNNER_TEMP/commented"
             exit 1
           fi
           branch="register-${NAME}"
@@ -126,3 +130,15 @@ jobs:
             --body "Registers \`${NAME}\` from #${ISSUE}, approved by @${COMMENTER}. Owner: @${AUTHOR}.
 
           Closes #${ISSUE}"
+
+      # Anything else that fails (the push, the pull request, the download)
+      # would otherwise leave the issue silent, and the maintainer who
+      # commented /approve would see nothing. The steps above that already
+      # explained themselves on the issue leave a marker.
+      - name: Report a failure on the issue
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -e "$RUNNER_TEMP/commented" ] && exit 0
+          gh issue comment "$ISSUE" --body "The approval failed before the pull request was opened: see ${RUN_URL}. Most often the push was refused: \`REGISTRY_BOT_TOKEN\` needs Contents, Issues and Pull requests write access on this repository (README, For maintainers). Fix it and comment /approve again."
