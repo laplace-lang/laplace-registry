@@ -1,0 +1,8 @@
+name = "gaussian_process"
+repo = "https://github.com/mlatinov/laplace-gaussian_processes-"
+subdir = "laplace"
+owners = ["mlatinov"]
+license = "MIT"
+authors = ["Metodi Latinov"]
+description = "Gaussian Process"
+registered = { issue = 3, date = "2026-12-18" }
