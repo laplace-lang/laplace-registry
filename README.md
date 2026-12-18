@@ -53,13 +53,33 @@ a name** issue (see POLICY.md).
 - `MAINTAINERS` lists who may `/approve`; `CODEOWNERS` must agree with it.
 - `reserved-names.txt` and `spdx-ids.txt` are maintained by hand.
 - Every pull request runs `laplace registry check` (`.github/workflows/check.yml`),
-  pinned to a compiler release. Exit 0 merges, 3 labels `needs-maintainer`,
+  pinned to a compiler release. A new pin goes in `check.yml`, `approve.yml`
+  and `warm-cache.yml` together. Exit 0 merges, 3 labels `needs-maintainer`,
   1 fails.
 - Set up before opening the index:
   - the labels `registration`, `transfer`, `report` and `needs-maintainer`;
-  - a `REGISTRY_BOT_TOKEN` secret (a GitHub App token), so the pull
-    requests `approve.yml` opens trigger `check.yml` (GitHub never runs
-    workflows for pull requests opened with the default token);
+  - a `REGISTRY_BOT_TOKEN` secret, so the pull requests `approve.yml`
+    opens trigger `check.yml` (GitHub never runs workflows for pull
+    requests opened with the default token). A GitHub App token, or a
+    fine-grained personal access token whose resource owner is the
+    organization, limited to this repository, with **Read and write** on
+    Contents (the push), Issues (the comments) and Pull requests. Missing
+    Contents shows up as `Permission to ... denied to <you>` (403) on the
+    push, and `approve.yml` says so on the issue;
+  - an **Actions policy that allows `pull_request_target`** (Settings ->
+    Actions -> Policies -> New policy: enforcement active, targeting the
+    workflow `.github/workflows/check.yml`, allowed events including
+    `pull_request_target`). GitHub blocks that event on public
+    repositories by default, and without the policy every pull request
+    shows `check` as a *startup failure* that never ran. Close and reopen a
+    pull request to re-run `check` once the policy exists. `check.yml` is
+    written to be safe under that event: the job that reads the pull
+    request runs nothing from it and has a read-only token;
+  - one run of the `warm-cache` workflow (Actions -> warm-cache -> Run
+    workflow). It builds CmdStan and laplace-sample and saves them in the
+    Actions cache; `check.yml` only restores them, since its read-only
+    token cannot save. It re-runs on its own every few days and whenever
+    a workflow changes on `main`;
   - branch protection on `main` that lets the `check` workflow merge (no
     required human review for package files; CODEOWNERS still guards the
     policy files).

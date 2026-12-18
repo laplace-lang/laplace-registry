@@ -36,7 +36,7 @@ jobs:
       verdict: ${{ steps.check.outputs.verdict }}
     steps:
       - name: Check out the base branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
@@ -61,9 +61,12 @@ jobs:
 
       # Kernel packages are tested by `laplace sampler test`, which is in the
       # optional laplace-sample binary (not in the release tarball).
-      - name: Cache laplace-sample
+      # The caches are restored, never saved: this job's token is read-only,
+      # so a save is refused. warm-cache.yml builds and saves them on `main`,
+      # under the same keys; a miss here only means building from scratch.
+      - name: Restore laplace-sample
         id: sampler-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cargo-sampler
           key: laplace-sample-${{ env.LAPLACE_VERSION }}
@@ -74,9 +77,9 @@ jobs:
             --git https://github.com/laplace-lang/laplace --tag "${LAPLACE_VERSION}" laplace-sample
       - run: echo "$HOME/.cargo-sampler/bin" >> "$GITHUB_PATH"
 
-      - name: Cache CmdStan
+      - name: Restore CmdStan
         id: cmdstan-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cmdstan
           key: cmdstan-${{ env.CMDSTAN_VERSION }}-ubuntu-24.04
@@ -109,7 +112,7 @@ jobs:
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           [ -s report.md ] || echo "laplace registry check failed to run (exit $code); see the job log." > report.md
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: report
           path: report.md
@@ -129,7 +132,7 @@ jobs:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       VERDICT: ${{ needs.check.outputs.verdict }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: report
       - name: Comment the report
