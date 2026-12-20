@@ -6,3 +6,11 @@ license = "MIT"
 authors = ["Metodi Latinov"]
 description = "Small Bayesian neural networks to use inside ordinary Stan models"
 registered = { issue = 7, date = "2026-12-20" }
+
+[[version]]
+version = "0.1.3"
+tag = "0.1.3"
+commit = "8af120063c6eae70c557511eab36c5516f9c10ce"
+checksum = "sha256:74827829e293618e685947b82a9c529cb9d49b129cacc8bf215955822c390766"
+laplace = ">=0.2"
+yanked = false
