@@ -1,0 +1,8 @@
+name = "axon"
+repo = "https://github.com/mlatinov/laplace-axon"
+subdir = "laplace"
+owners = ["mlatinov"]
+license = "MIT"
+authors = ["Metodi Latinov"]
+description = "Small Bayesian neural networks to use inside ordinary Stan models"
+registered = { issue = 7, date = "2026-12-20" }
