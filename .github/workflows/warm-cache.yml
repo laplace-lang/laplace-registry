@@ -1,0 +1,64 @@
+# Builds laplace-sample and CmdStan and saves them in the Actions cache,
+# under the keys check.yml restores. check.yml cannot save them itself: its
+# `check` job runs with a read-only token, and a cache save needs a
+# writable one. Without this workflow every check builds both from scratch
+# (several minutes).
+#
+# Runs on `main` (where the caches are visible to every pull request), when
+# a workflow changes (a new pin means new keys), every few days (GitHub
+# evicts a cache entry nobody used for 7 days) and by hand.
+#
+# The pins below must equal check.yml's; tests/registry_template.rs in the
+# laplace repository checks that, and that the keys match.
+name: warm-cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/check.yml
+      - .github/workflows/warm-cache.yml
+  schedule:
+    - cron: "17 4 */5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-cache
+  cancel-in-progress: false
+
+env:
+  LAPLACE_VERSION: v0.4.0
+  CMDSTAN_VERSION: "2.36.0"
+
+jobs:
+  warm:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Cache laplace-sample
+        id: sampler-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo-sampler
+          key: laplace-sample-${{ env.LAPLACE_VERSION }}
+      - name: Build laplace-sample
+        if: steps.sampler-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --root "$HOME/.cargo-sampler" \
+            --git https://github.com/laplace-lang/laplace --tag "${LAPLACE_VERSION}" laplace-sample
+
+      - name: Cache CmdStan
+        id: cmdstan-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cmdstan
+          key: cmdstan-${{ env.CMDSTAN_VERSION }}-ubuntu-24.04
+      - name: Install CmdStan
+        if: steps.cmdstan-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cmdstan
+          cd ~/.cmdstan
+          curl -fsSL "https://github.com/stan-dev/cmdstan/releases/download/v${CMDSTAN_VERSION}/cmdstan-${CMDSTAN_VERSION}.tar.gz" | tar -xz
+          make -C "cmdstan-${CMDSTAN_VERSION}" -j"$(nproc)" build
