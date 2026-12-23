@@ -1,0 +1,7 @@
+name = "argus"
+repo = "https://github.com/mlatinov/lapis-argus"
+owners = ["mlatinov"]
+license = "MIT"
+authors = ["Metodi Latinov"]
+description = "Layers, likelihoods and priors for small Bayesian convolutional networks"
+registered = { issue = 11, date = "2026-12-23" }
