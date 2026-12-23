@@ -5,3 +5,12 @@ license = "MIT"
 authors = ["Metodi Latinov"]
 description = "Layers, likelihoods and priors for small Bayesian convolutional networks"
 registered = { issue = 11, date = "2026-12-23" }
+
+[[version]]
+version = "0.1.0"
+tag = "0.1.0"
+commit = "b6ac0ca138d3851a8d6942666c6c35d7d5430fbd"
+checksum = "sha256:5ec8682e6384b23232f0f56735b6b7d6a0cee1b832762e03d292a2d930b37fd2"
+laplace = ">=0.7"
+kind = "models"
+yanked = false
